@@ -87,6 +87,11 @@ def run_quality_gate(raw: pd.DataFrame, snapshot: str = SNAPSHOT) -> QualityResu
             df = df.loc[~mask]
         checks.append(check)
 
+    quarantine(df["ticket_id"].eq(""),
+               Check("M5", "Completeness", "Missing ticket ID",
+                     "Without a ticket ID the row cannot be identified or deduplicated",
+                     "quarantined"))
+
     # 1. Uniqueness -----------------------------------------------------------------------------
     dup = df.duplicated(keep="first")
     c = Check("U1", "Uniqueness", "Exact duplicate rows",

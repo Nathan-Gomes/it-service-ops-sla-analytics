@@ -57,7 +57,7 @@ simulate.py          50,000 tickets, Jan 2024 – Jun 2026, with queue pressure,
 export_raw()         50,950-row text export with 14 injected defect classes (answer key kept)
     │
     ▼
-quality.py           15 checks: uniqueness → consistency → completeness → validity
+quality.py           Ticket ID, uniqueness, consistency, completeness and validity checks
     │                950 removed · 3,200 repaired · 520 quarantined → 49,480 clean tickets
     ▼
 db.py + sql/         MySQL 8 or SQLite schema, then 13 reporting views in the SQL both share

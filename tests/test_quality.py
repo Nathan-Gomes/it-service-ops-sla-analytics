@@ -98,6 +98,23 @@ def valid_raw_ticket() -> dict[str, str]:
     }
 
 
+def test_missing_ticket_ids_are_quarantined_before_deduplication():
+    valid = valid_raw_ticket()
+    raw = pd.DataFrame([
+        {**valid, "ticket_id": None},
+        {**valid, "ticket_id": "  ", "assigned_agent": "R. Singh"},
+        valid,
+    ])
+
+    out = run_quality_gate(raw)
+
+    assert out.clean["ticket_id"].tolist() == ["INC1"]
+    assert out.quarantine["dq_reason"].tolist() == ["Missing ticket ID"] * 2
+    assert out.quarantine["assigned_agent"].tolist() == ["G. Novak", "R. Singh"]
+    assert out.report()["rows_removed"] == 0
+    assert next(check for check in out.checks if check.id == "M5").rows == 2
+
+
 @pytest.mark.parametrize(("field", "value", "check_id"), [
     ("opened_at", "not-a-date", "V7"),
     ("updated_at", "2025-14-40", "V7"),

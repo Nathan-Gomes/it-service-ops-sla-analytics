@@ -44,11 +44,12 @@ that each check finds *exactly* the injected rows, no more and no fewer.
 
 ## 2. The quality gate
 
-`serviceops.quality.run_quality_gate` runs fifteen checks in a fixed order. Each check either
+`serviceops.quality.run_quality_gate` runs checks in a fixed order. Each check either
 removes, repairs or quarantines; nothing is silently dropped.
 
 | Order | Dimension | Rule | Action |
 |---|---|---|---|
+| M5 | Completeness | Blank ticket ID prevents reliable identification or deduplication | quarantined |
 | U1–U2 | Uniqueness | Exact duplicates; the same ticket id twice (keep the latest `updated_at`) | removed |
 | C1–C2 | Consistency | Map legacy and free-text category and priority labels to the taxonomy | repaired |
 | M1 | Completeness | Blank category inferred from the subcategory (each belongs to exactly one category) | repaired |
