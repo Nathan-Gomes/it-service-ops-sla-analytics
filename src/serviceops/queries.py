@@ -212,9 +212,11 @@ def agents(db: Database, f: Filters) -> list[dict]:
 
 SORTABLE = {"ticket_id", "opened_at", "priority_order", "category", "elapsed_hours",
             "assignment_group", "sla_state", "reassignment_count"}
-TICKET_FIELDS = ("ticket_id, opened_at, resolved_at, status, priority, category, subcategory, "
-                 "assignment_group, assigned_agent, site, channel, reassignment_count, "
-                 "wait_reason, elapsed_hours, resolution_target_hours, sla_state, dq_repaired")
+TICKET_FIELDS = (
+    "ticket_id", "opened_at", "resolved_at", "status", "priority", "category", "subcategory",
+    "assignment_group", "assigned_agent", "site", "channel", "reassignment_count",
+    "wait_reason", "elapsed_hours", "resolution_target_hours", "sla_state", "dq_repaired",
+)
 
 
 def tickets(db: Database, f: Filters, *, state: str | None = None, search: str | None = None,
@@ -235,7 +237,7 @@ def tickets(db: Database, f: Filters, *, state: str | None = None, search: str |
     total = db.query(f"SELECT COUNT(*) AS n FROM {SLA}{w}", a)[0]["n"]
     col = sort if sort in SORTABLE else "opened_at"
     order = f"{col} {'DESC' if descending else 'ASC'}, ticket_id"
-    rows = db.query(f"SELECT {TICKET_FIELDS} FROM {SLA}{w} ORDER BY {order} "
+    rows = db.query(f"SELECT {', '.join(TICKET_FIELDS)} FROM {SLA}{w} ORDER BY {order} "
                     f"LIMIT {int(limit)} OFFSET {int(offset)}", a)
     return {"total": total, "rows": rows}
 

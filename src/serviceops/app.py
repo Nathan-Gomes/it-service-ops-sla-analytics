@@ -234,10 +234,9 @@ def tickets_csv(f: q.Filters = FilterDep, state: q.SlaState | None = None,
                 search: str | None = None) -> StreamingResponse:
     data = q.tickets(database(), f, state=state, search=search, limit=100_000)["rows"]
     buf = io.StringIO()
-    if data:
-        writer = csv.DictWriter(buf, fieldnames=list(data[0]))
-        writer.writeheader()
-        writer.writerows(data)
+    writer = csv.DictWriter(buf, fieldnames=q.TICKET_FIELDS)
+    writer.writeheader()
+    writer.writerows(data)
     return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv", headers={
         "Content-Disposition": 'attachment; filename="tickets.csv"'})
 

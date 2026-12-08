@@ -1,3 +1,5 @@
+import csv
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -69,10 +71,24 @@ def test_ticket_endpoints_reject_unknown_sla_states(client, path):
 
 
 def test_exports(client):
-    csv = client.get("/api/tickets.csv", params={"category": "Printing", "priority": "Critical"})
-    assert csv.status_code == 200 and csv.text.startswith("ticket_id,")
+    csv_response = client.get(
+        "/api/tickets.csv", params={"category": "Printing", "priority": "Critical"},
+    )
+    assert csv_response.status_code == 200 and csv_response.text.startswith("ticket_id,")
     xlsx = client.get("/api/report.xlsx")
     assert xlsx.status_code == 200 and xlsx.content[:2] == b"PK"
+
+
+def test_empty_ticket_export_preserves_headers(client):
+    ticket_export = client.get("/api/tickets.csv", params={"search": "INC1000001"})
+    assert ticket_export.status_code == 200
+    header, row = list(csv.reader(ticket_export.text.splitlines()))
+    assert row[0] == "INC1000001"
+
+    empty_export = client.get("/api/tickets.csv", params={"search": "INC-NO-MATCH"})
+
+    assert empty_export.status_code == 200
+    assert list(csv.reader(empty_export.text.splitlines())) == [header]
 
 
 def test_cached_responses_are_keyed_by_filters(client):
