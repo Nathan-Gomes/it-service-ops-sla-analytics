@@ -9,8 +9,10 @@ import threading
 from collections import OrderedDict
 from collections.abc import Callable
 from contextlib import asynccontextmanager
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
@@ -118,18 +120,33 @@ def quality_report() -> dict:
     return json.loads((OUT / "quality_report.json").read_text())
 
 
+def _is_calendar_date(value: str) -> bool:
+    try:
+        return date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
+
+
 def filters(start: str | None, end: str | None, category: list[str] | None,
             priority: list[str] | None, group: list[str] | None, site: list[str] | None,
             channel: list[str] | None) -> q.Filters:
+    for field, value in (("start", start), ("end", end)):
+        if value and not _is_calendar_date(value):
+            raise HTTPException(422, detail=f"{field} must be a valid date in YYYY-MM-DD format")
+    if start and end and start > end:
+        raise HTTPException(422, detail="start must be on or before end")
     return q.Filters(start=start or None, end=end or None,
                      dims={"category": category or [], "priority": priority or [],
                            "group": group or [], "site": site or [], "channel": channel or []})
 
 
-def common(start: str | None = None, end: str | None = None,
-           category: list[str] | None = Query(None), priority: list[str] | None = Query(None),
-           group: list[str] | None = Query(None), site: list[str] | None = Query(None),
-           channel: list[str] | None = Query(None)) -> q.Filters:
+def common(
+    start: Annotated[str | None, Query(description="Inclusive start date (YYYY-MM-DD)")] = None,
+    end: Annotated[str | None, Query(description="Inclusive end date (YYYY-MM-DD)")] = None,
+    category: list[str] | None = Query(None), priority: list[str] | None = Query(None),
+    group: list[str] | None = Query(None), site: list[str] | None = Query(None),
+    channel: list[str] | None = Query(None),
+) -> q.Filters:
     return filters(start, end, category, priority, group, site, channel)
 
 

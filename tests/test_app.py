@@ -36,6 +36,32 @@ def test_overview_filters(client):
     assert {p["priority"] for p in some["priority"]} == {"Critical", "High"}
 
 
+@pytest.mark.parametrize("path", ["/api/overview", "/api/tickets.csv"])
+@pytest.mark.parametrize(
+    ("params", "detail"),
+    [
+        ({"start": "2026-02-29"}, "start must be a valid date in YYYY-MM-DD format"),
+        ({"end": "20240630"}, "end must be a valid date in YYYY-MM-DD format"),
+        ({"start": "2024-03-01", "end": "2024-02-29"}, "start must be on or before end"),
+    ],
+)
+def test_api_rejects_invalid_date_filters(client, path, params, detail):
+    response = client.get(path, params=params)
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == detail
+
+
+def test_ticket_date_bounds_include_the_selected_day(client):
+    day = "2024-02-29"
+    response = client.get("/api/tickets", params={"start": day, "end": day})
+
+    assert response.status_code == 200
+    rows = response.json()["rows"]
+    assert rows
+    assert all(row["opened_at"].startswith(day) for row in rows)
+
+
 def test_breaches(client):
     body = client.get("/api/breaches").json()
     assert body["top_categories"] == ["Access & Identity", "Network & VPN"]
